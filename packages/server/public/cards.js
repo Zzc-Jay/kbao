@@ -59,6 +59,7 @@ let drag = null
 let selected = 0
 let hintIndex = 0
 function select(mask) {
+  if (mask !== selected && (mask || drag)) window.kbaoSound?.pick()
   selected = mask
   Array.from($('hand').children).forEach((el,i) => {
     el.setAttribute('aria-pressed', String(Boolean(mask & (1<<i))))

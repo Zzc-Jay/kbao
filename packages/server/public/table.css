@@ -124,6 +124,14 @@ background:radial-gradient(#fff1 1px,transparent 1px) 0 0/8px 8px,radial-gradien
 #mine .avatar,#mine span:first-of-type{display:none}#mine b{max-width:100%}
 #mine .banker{display:block}
 }
+@media(max-width:390px){
+.gamebar{gap:2px;padding-inline:5px}
+.gamebar button{width:34px}
+#info{gap:4px}
+}
+@media(max-width:350px){
+#info{font-size:11px}#info b{padding-inline:4px}#info strong{font-size:12px}
+}
 @media(max-height:360px) and (orientation:landscape){
 #game{--card:18vh;--bar:41px}.opponent{padding:0 4px;font-size:12px}.opponent .avatar{width:23px}
 #actions button{min-width:64px;padding:0 7px}.last{display:none}

@@ -34,6 +34,7 @@ function toast(message) {
   toastTimer = setTimeout(() => { el.hidden = true }, 3050)
 }
 function modal(type,title,html) {
+  $('soundSettings').close()
   $('content').onclick = null
   dialogType = type
   $('modalTitle').textContent = title
@@ -175,6 +176,7 @@ function failure(reason) {
   toast(reason || '请重试')
 }
 function home() {
+  window.kbaoSound?.clearEffects()
   dismiss()
   $('toast').hidden = true
   saveToken('')
@@ -200,6 +202,7 @@ socket.on('connect', () => {
 })
 socket.on('connect_error',() => connection('连接失败，正在重试…'))
 socket.on('disconnect', reason => {
+  window.kbaoSound?.clearEffects()
   unlock()
   if (reason === 'io server disconnect') {
     saveToken('')
@@ -234,6 +237,7 @@ socket.on('table:state', next => {
   document.body.classList.toggle('playing',!!next.phase)
   if (next.phase) renderTable(last)
   else waiting()
+  if (!resumed) window.kbaoSound?.transition(last, next)
   if (resumed) toast('已回到原座位')
 })
 socket.connect()

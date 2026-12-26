@@ -20,7 +20,12 @@ const BOT_NAMES = ['阿泰', '阿和', '老K', '包哥', '小牌']
 const wsPlayerMap = new Map<WebSocket, string>()
 
 export function setupWebSocket(httpServer: HttpServer): void {
-  const wss = new WebSocketServer({ server: httpServer, path: '/ws' })
+  // 两个协议共用 httpServer，只接管小程序的升级请求。
+  const wss = new WebSocketServer({ noServer: true })
+  httpServer.on('upgrade', (req, socket, head) => {
+    if (req.url?.split('?')[0] !== '/ws') return
+    wss.handleUpgrade(req, socket, head, ws => wss.emit('connection', ws, req))
+  })
 
   // 心跳定时器
   const heartbeatTimer = setInterval(() => {
@@ -34,6 +39,7 @@ export function setupWebSocket(httpServer: HttpServer): void {
     })
   }, 30_000)
 
+  httpServer.once('close', () => clearInterval(heartbeatTimer))
   wss.on('connection', (ws: WebSocket) => {
     const wsId = `ws_${Date.now()}_${Math.random().toString(36).slice(2, 8)}`
     ;(ws as any).__alive = true
@@ -144,7 +150,7 @@ function handleCreateRoom(ws: WebSocket, wss: WebSocketServer, data: { playerCou
   const pc = Math.max(4, Math.min(6, data.playerCount || 4))
   const isOpenCards = data.openCards || false
   const isDebug = data.debug || false
-  const room = createRoom(player, pc, isDebug, isOpenCards)
+  const room = createRoom(player, pc, isDebug, isOpenCards, 'mini')
 
   // 调试/明牌模式：填充机器人
   if (isDebug || isOpenCards) {
@@ -175,7 +181,7 @@ function handleJoinRoom(ws: WebSocket, wss: WebSocketServer, data: { roomCode: s
   const player = getPlayer(wsId)
   if (!player) { send(ws, 'error', { message: '请先注册' }); return }
 
-  const result = joinRoom(player, data.roomCode)
+  const result = joinRoom(player, data.roomCode, 'mini')
   if (!result.ok) { send(ws, 'error', { message: result.reason }); return }
 
   const room = getRoom(data.roomCode)!
@@ -241,6 +247,10 @@ function handleBidSubmit(ws: WebSocket, wss: WebSocketServer, data: { bid: Bid &
   const room = getRoom(player.roomId)
   if (!room?.game) return
 
+  // 兼容未指定回牌的旧版小程序，避免自动送出 K。
+  if (data.bid?.type === 'request' && !data.bid.giveCard) {
+    data.bid.giveCard = pickGiveCard(room.game.getHands()[player.seat])
+  }
   const result = room.game.submitBid(player.seat, data.bid)
   if (!result.ok) {
     send(ws, 'error', { message: result.reason })

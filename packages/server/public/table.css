@@ -1,0 +1,169 @@
+.playing{background:#102839}
+.playing .status{position:fixed;top:12px;left:50%;transform:translateX(-50%);background:#fff3cc;color:#19213e;margin:0;z-index:5;white-space:nowrap;padding:9px 14px;border-radius:10px}
+#game{height:100vh;height:100dvh;min-height:310px;max-width:1480px;display:flex;flex-direction:column;margin:auto;--ink:#19213e;--edge:#101d32;--raised:#fff9e5;--active:#fff0ba;--ring:#83ceff;color:#fff9e5;--card:min(11.8vw,19vh,148px);--overlap:calc(var(--card)*-.27);--bar:74px}
+.gamebar{display:flex;align-items:center;height:var(--bar);padding:0 max(env(safe-area-inset-right),3vw) 0 max(env(safe-area-inset-left),3vw);gap:16px;flex:none}
+.gamebar button{display:flex;gap:6px;align-items:center;justify-content:center;height:42px;padding:0 8px;flex:none}
+.gamebar button:hover{color:#ffd153}
+#info{flex:1;display:flex;align-items:center;justify-content:center;gap:20px;font-weight:700}
+#info strong{color:#ffda6e;font-size:19px}
+#info span{color:#e2ebed}
+#info b{border-inline:1px solid #ffffff54;padding:0 20px}
+.felt{position:relative;flex:1;margin:2px 2.5% max(22px,env(safe-area-inset-bottom));border:6px solid #b3693a;border-radius:80px;box-shadow:0 0 0 3px #693d30,0 0 0 6px #efb968,0 0 0 9px #0a1e2c,inset 0 0 0 3px #ffcc78,inset 0 0 0 7px #133d39,inset 0 0 60px #052e35b3;
+background:radial-gradient(#fff1 1px,transparent 1px) 0 0/8px 8px,radial-gradient(ellipse at 50% 38%,#168065,#0d624f 55%,#0c4844);display:grid;grid-template-rows:auto minmax(0,1fr) auto auto auto;justify-items:center;align-items:center;min-height:0;min-width:0;padding:clamp(16px,3.4vh,34px) 0 12px}
+.felt:before{content:"";position:absolute;inset:13px;border:1px solid #f7e1a859;border-radius:64px;pointer-events:none}
+#opponents{display:flex;align-items:center;justify-content:center;gap:clamp(12px,2vw,32px);width:93%;z-index:1}
+.opponent{position:relative;display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;column-gap:10px;width:min(17%,185px);padding:8px 10px;border-radius:18px;border:2px solid #83bbaa;background:#103e3e;box-shadow:1px 4px #0b3233;line-height:1.4;text-align:left}
+.opponent .avatar{grid-row:1/3;width:clamp(30px,4vw,48px)}
+.opname{display:flex;align-items:center;gap:4px;min-width:0}
+.opname b,#mine b{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.remaining{color:#d5eae1;font-size:14px;font-weight:700}
+.banker{flex:none;font-size:.83em;background:#ffd354;color:#442316;padding:0 4px;line-height:1.36;border-radius:4px;display:inline-block;margin-right:2px}
+.last{position:absolute;top:calc(100% + 8px);left:0;right:0;text-align:center;font-weight:700;font-size:14px;color:#ebfff9}
+.opponent.active{border-color:#ffda59;box-shadow:0 0 0 2px #ffda59,0 5px #103e3e;background:#204d43}
+.active .last{color:#ffe279}
+.offline .last{color:#ffd7ac}
+#trick{display:grid;align-content:center;justify-items:center;gap:7px;padding-top:24px;min-height:0;max-width:100%;text-align:center;font-weight:650;color:#f7f7df}
+#trick strong{font-size:clamp(23px,3.8vh,38px);font-weight:900;text-shadow:0 3px #063938}
+#trick .watermark{font:900 clamp(21px,3.5vh,32px)/1.15 Georgia,serif;letter-spacing:.25em;color:#edd181}
+.combo{font-size:17px;font-weight:750;line-height:1.3}
+.boom{font-size:23px;color:#ffe05e;text-shadow:0 2px #713a2d;animation:explode .38s ease-out}
+.stack,#hand{display:flex;justify-content:center;align-items:center;position:relative}
+.stack{--card:min(10.5vw,13vh,100px);--overlap:calc(var(--card)*-.45);animation:throw .24s ease-out}
+.stack .face{box-shadow:1px 3px #1028398a}
+.console{display:grid;justify-items:center;gap:8px;z-index:2}
+#prompt{font-weight:750;font-size:16px;text-align:center;line-height:1.45}
+#prompt.turn{color:#ffeb8f}
+#actions{display:flex;justify-content:center;gap:18px;color:var(--ink)}
+#actions button{font-size:18px;min-width:112px;min-height:48px}
+#actions button:disabled{opacity:1;background:#c9dbd3;color:#435457;box-shadow:1px 2px #183537}
+#game.locked #actions{pointer-events:none}
+#hand{margin:clamp(20px,3.5vh,34px) 0 5px;touch-action:none;user-select:none;-webkit-user-select:none;max-width:100%}
+.playing-card{position:relative;display:block;touch-action:none;border-radius:10px}
+.playing-card+.playing-card,.stack .face+.face{margin-left:var(--overlap)}
+.playing-card:focus-visible{z-index:1}
+#hand[inert] .playing-card{cursor:default}
+.face{position:relative;display:block;height:calc(var(--card)*1.32);width:var(--card);background:linear-gradient(123deg,#fff 20%,#fffaf0);border:2px solid #17213d;border-radius:calc(var(--card)*.085);box-shadow:1px 4px #10283987,inset 0 -3px #ded9cb;font-family:Arial,sans-serif;transition:transform .14s,box-shadow .14s}
+.red{color:#c62338}
+.black{color:#15213e}
+.corner{display:flex;flex-direction:column;align-items:center;position:absolute;left:2%;top:4%;width:34%;font-size:calc(var(--card)*.303);font-weight:900;letter-spacing:-.055em;line-height:1.05}
+.corner svg{width:68%;height:auto}
+.corner:last-child{left:auto;top:auto;bottom:4%;right:2%;transform:rotate(180deg)}
+.center{width:36%;position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);display:flex;align-items:center;flex-direction:column;gap:2px}
+.center svg{width:100%}.center .crown{width:64%}
+.playing-card[aria-pressed=true] .face{transform:translateY(clamp(-20px,-2.4vh,-10px));box-shadow:inset 0 0 0 3px #f5ae18,0 0 0 2px #ffdb59,1px 5px #0a263685;background:#fff3b6}
+.playing-card.deal{animation:deal .3s backwards;animation-delay:calc(var(--i)*.038s)}
+#mine{display:flex;gap:12px;align-items:center;font-weight:750;height:38px;max-width:90%}
+#mine b{max-width:9em}
+#mine span{white-space:nowrap}
+#mine .avatar{width:31px}
+#mine span:last-child{color:#ffe191}
+.pickgrid{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:5px;margin:9px 0}
+.pick{font:bold 17px/1 Arial,sans-serif;letter-spacing:-.05em;min-height:41px;border:1.5px solid #17213d;border-radius:7px;background:#fffdf7;box-shadow:1px 2px #19213e}
+.pick:disabled{opacity:.36;box-shadow:none}
+.pick[aria-pressed=true]{background:#ffe384;box-shadow:inset 0 0 0 2px #ffb721,1px 2px #19213e}
+.score{padding:8px 0;border-bottom:1px solid var(--dots);display:flex;align-items:center;gap:9px;font-weight:700}
+.score .avatar{width:32px}
+.score b:last-child{margin-left:auto}
+.score small{display:block;font-size:13px;color:var(--muted);font-weight:600}
+.result{text-align:center;font-weight:900;font-size:26px;padding:8px 0;background:var(--soft);border-radius:12px}
+.result.win{background:#ffdc68;color:#18213d;animation:explode .35s ease-out}
+.moves{max-height:30vh;overflow:auto;overscroll-behavior:contain}
+#content ol,#content ul{padding-left:22px;line-height:1.9}
+@keyframes throw{from{transform:translateY(12px) scale(.78);opacity:.25}}
+@keyframes deal{from{transform:translate(-24px,-34px) rotate(-8deg);opacity:0}}
+@keyframes explode{0%{transform:scale(.7)}65%{transform:scale(1.12)}}
+@media(min-width:761px) and (max-height:730px){
+#game{--bar:60px;--card:min(11vw,16vh)}.felt{padding:15px 0 6px}.opponent{padding:4px 8px}
+#actions button{min-height:42px;font-size:16px}.stack{--card:12vh}
+}
+@media(max-width:760px){
+#game{--bar:62px;--card:min(16vw,17vh);--overlap:calc(var(--card)*-.44)}
+.gamebar{gap:6px;padding-inline:11px}.gamebar button{width:36px;padding:0}.gamebar button span{display:none}
+#info{font-size:13px;gap:7px}#info b{padding:0 7px}#info strong{font-size:15px}
+.felt{margin:0 10px max(12px,env(safe-area-inset-bottom));border-radius:36px;border-width:4px;padding:21px 0 14px}
+.felt:before{border-radius:26px;inset:9px}
+#opponents{gap:6px;width:94%}
+.opponent{display:flex;flex-direction:column;width:22%;max-width:98px;border-radius:12px;gap:1px;padding:4px 1px;text-align:center;font-size:13px}
+.opponent .avatar{width:34px}
+.opname{max-width:100%;gap:0}
+.last,.remaining{font-size:12px}.last{top:calc(100% + 7px)}
+#trick{font-size:14px}#trick strong{font-size:26px}.combo{font-size:15px}
+#prompt{font-size:15px}
+#actions{gap:10px}#actions button{font-size:16px;min-width:clamp(76px,24vw,105px);padding:0 9px;min-height:45px;gap:4px}
+#hand{margin:28px 0 8px}
+.stack{--card:min(15vw,14vh)}
+.corner{font-size:calc(var(--card)*.34);width:40%;left:0}.corner:last-child{right:0}
+.center{width:31%;left:50%;gap:0}
+.playing-card[aria-pressed=true] .face{box-shadow:inset 0 0 0 2px #f5ae18,0 0 0 1px #ffdb59,1px 4px #0a263685}
+#mine{font-size:14px;gap:8px}
+.pickgrid{gap:4px}.pick{font-size:15px;min-height:40px}
+}
+@media(max-width:374px){
+#info{font-size:12px;gap:4px}.gamebar{gap:1px;padding:0 5px}
+#actions button{font-size:15px;padding:0 7px}
+#opponents{gap:5px}.opponent{font-size:12px}.opponent .avatar{width:27px}.last,.remaining{font-size:11px}
+#mine{gap:6px;font-size:12px}.pick{font-size:13px}
+}
+@media(max-height:540px) and (orientation:landscape){
+#game{--bar:46px;--card:min(10vw,21vh);--overlap:calc(var(--card)*-.35)}
+.gamebar{padding:0 max(14px,env(safe-area-inset-right)) 0 max(14px,env(safe-area-inset-left));gap:13px}
+.gamebar button,.gamebar button span{display:flex;width:auto;font-size:14px;align-items:center}
+#info{gap:12px;font-size:14px}#info b{padding-inline:12px}#info strong{font-size:16px}
+.felt{margin:0 max(13px,env(safe-area-inset-right)) max(10px,env(safe-area-inset-bottom)) max(13px,env(safe-area-inset-left));border-width:3px;border-radius:26px;padding:10px 0;grid-template-columns:1fr 1fr;grid-template-rows:auto minmax(0,1fr) auto}
+.felt:before{border-radius:20px;inset:6px}
+#opponents{grid-column:1/-1;gap:8px;width:95%}
+.opponent{display:grid;grid-template-columns:auto minmax(0,1fr);align-items:center;gap:0 5px;padding:2px 5px;max-width:150px;width:19%;font-size:13px;border-radius:11px}
+.opponent .avatar{width:30px}.remaining{text-align:left;font-size:11px}.last{font-size:11px;top:calc(100% + 4px)}
+#trick{padding:12px 0 0;gap:2px;font-size:13px}#trick strong{font-size:20px}#trick .watermark{display:none}
+.stack{--card:min(6.9vw,12.8vh)}
+.combo{font-size:13px}.console{gap:4px;padding-top:9px}
+#prompt{font-size:14px}
+#actions{gap:9px}#actions button{font-size:14px;padding:0 10px;min-width:72px;min-height:39px;gap:3px}
+#hand{grid-column:1/-1;margin:10px 0 2px}
+#mine{position:absolute;bottom:15px;left:14px;font-size:12px;gap:1px;flex-direction:column;height:auto;max-width:12%;overflow:hidden}
+#mine .avatar,#mine span:first-of-type{display:none}#mine b{max-width:100%}
+#mine .banker{display:block}
+}
+@media(max-height:360px) and (orientation:landscape){
+#game{--card:18vh;--bar:41px}.opponent{padding:0 4px;font-size:12px}.opponent .avatar{width:23px}
+#actions button{min-width:64px;padding:0 7px}.last{display:none}
+}
+.playing-card:not(:last-child) .corner:last-child,.stack .face:not(:last-child) .corner:last-child{visibility:hidden}
+.playing-card:not(:last-child) .center,.stack .face:not(:last-child) .center{left:calc(50% + var(--overlap)/2);top:70%;width:38%}
+.playing-card:not(:last-child) .center:has(.crown),.stack .face:not(:last-child) .center:has(.crown){top:73%}
+@media(max-width:760px) and (orientation:portrait){
+#hand{--card:min(21vw,16vh,114px);--overlap:calc(var(--card)*-.40)}
+#hand[data-count="7"]{--card:min(19vw,16vh,114px)}
+#hand[data-count="8"]{--card:min(16.8vw,16vh,114px)}
+#hand[data-count="9"]{--card:min(16vw,16vh,114px);--overlap:calc(var(--card)*-.44)}
+.stack{--card:min(19vw,15vh,105px)}
+.stack:has(.face:nth-child(7)){--card:min(15.5vw,13vh)}
+}
+@media(max-height:510px){
+dialog{max-height:94dvh;padding:10px 16px}dialog>.row{margin:0}
+dialog h3{font-size:15px;margin-top:6px}.pickgrid{margin:4px 0}.pick{min-height:32px}
+}
+@media(min-width:540px) and (max-height:540px) and (orientation:landscape){
+dialog:has(.pickgrid){width:min(95%,760px);padding:8px 14px 14px}
+dialog:has(.pickgrid)>.row{margin:0}
+#content:has(.pickgrid){display:grid;grid-template-columns:1.65fr 1fr;gap:5px 15px;align-items:start}
+#content:has(.pickgrid) h3{margin:0;grid-row:1;font-size:14px}
+.pickgrid{grid-row:2;margin:0}
+.pickgrid.give{grid-template-columns:repeat(4,minmax(0,1fr))}
+.pickgrid .pick{min-height:clamp(30px,10vh,40px);font-size:15px}
+.pickgrid+p{margin:0;font-size:13px;align-self:center}
+#content:has(.pickgrid) .wide{margin:4px 0 0;min-height:40px;font-size:15px}
+}
+@media(min-width:761px) and (max-height:600px) and (min-height:541px){
+.stack{--card:10vh}.felt{margin-bottom:14px}.console{gap:4px}
+#hand{margin-top:22px}
+}
+@media(min-width:761px){
+.opponent{flex:1;width:auto;max-width:190px}
+}
+@media(max-width:760px) and (orientation:portrait){
+.opponent{flex:1;max-width:110px}
+}
+.stack .face:last-child .corner:last-child,.playing-card:last-child .corner:last-child{right:0}
+.stack .face:last-child .corner:last-child svg,.playing-card:last-child .corner:last-child svg{width:54%}
+.stack .face:last-child .center:has(.crown),.playing-card:last-child .center:has(.crown){width:29%}

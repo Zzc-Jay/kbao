@@ -4,6 +4,7 @@ import { Game } from './game'
 export interface Room {
   roomCode: string
   hostId: string
+  transport: 'web' | 'mini'
   playerCount: number      // 房间设定人数
   players: PlayerConn[]    // 按座位号排列
   game: Game | null
@@ -21,10 +22,11 @@ function genCode(): string {
   }
 }
 
-export function createRoom(host: PlayerConn, playerCount: number, debug = false, openCards = false): Room {
+export function createRoom(host: PlayerConn, playerCount: number, debug = false, openCards = false, transport: Room['transport'] = 'web'): Room {
   const room: Room = {
     roomCode: genCode(),
     hostId: host.socketId,
+    transport,
     playerCount,
     players: [host],
     game: null,
@@ -42,9 +44,12 @@ export function getRoom(roomCode: string): Room | undefined {
   return rooms.get(roomCode)
 }
 
-export function joinRoom(player: PlayerConn, roomCode: string): { ok: boolean; reason?: string } {
+export function joinRoom(player: PlayerConn, roomCode: string, transport: Room['transport'] = 'web'): { ok: boolean; reason?: string } {
   const room = rooms.get(roomCode)
   if (!room) return { ok: false, reason: '房间不存在' }
+  if (room.transport !== transport) {
+    return { ok: false, reason: '请与房主使用相同的客户端' }
+  }
   if (room.players.length >= room.playerCount) return { ok: false, reason: '房间已满' }
   if (room.game) return { ok: false, reason: '游戏已开始' }
   if (room.players.some(p => p.socketId === player.socketId)) return { ok: false, reason: '你已在房间中' }

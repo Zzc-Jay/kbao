@@ -1,5 +1,5 @@
 import {
-  Card, GamePhase, Bid, Combo, Player,
+  Card, GamePhase, Bid, Combo, RoundResult,
   createDeck, shuffle, deal, findStartingPlayer,
   identifyCombo, canBeat, resolveBidding, settle, settleDole,
   canRequestCard,
@@ -35,7 +35,9 @@ export class Game {
   private passSet: Set<number>     // 本轮已过牌玩家
   private chargeBids: Bid[]
   private requestBids: Bid[]
-  private roundHistory: any[]
+  private roundHistory: RoundResult[]
+  private nextTimer?: ReturnType<typeof setTimeout>
+  private moves: {seat: number; action: string; cards?: Card[]; from?: number}[] = []
   private readyPlayers: Set<number>
   private eventBus: GameEventBus
   private firstGame: boolean       // 是否为本房间第一局
@@ -67,6 +69,13 @@ export class Game {
 
   /** 开始游戏（发牌+进入包牌阶段） */
   start(): void {
+    this.dispose()
+    this.moves = []
+    this.bankerSeat = -1
+    this.multiplier = 1
+    this.lastPlay = null
+    this.lastPlaySeat = null
+    this.passSet.clear()
     const deck = shuffle(createDeck(this.playerCount))
     this.hands = deal(deck, this.playerCount)
 
@@ -96,12 +105,15 @@ export class Game {
   /** 处理包牌提交 */
   submitBid(seat: number, bid: Bid): { ok: boolean; reason?: string } {
     if (seat !== this.currentTurn) return { ok: false, reason: '还没轮到你' }
+    if (!bid) return { ok: false, reason: '请选择操作' }
+    bid = { ...bid, seat }
 
     if (this.phase === 'bidding-charge') {
       if (bid.type !== 'charge' && bid.type !== 'pass') {
         return { ok: false, reason: '冲阶段只能选择冲或不冲' }
       }
       this.chargeBids.push(bid)
+      this.moves.push({seat, action: bid.type === 'charge' ? '冲' : '不冲'})
 
       if (bid.type === 'charge') {
         // 有人冲，立即成为庄家
@@ -132,26 +144,32 @@ export class Game {
     }
 
     if (this.phase === 'bidding-request') {
+      if (bid.type !== 'request' && bid.type !== 'pass') return { ok: false, reason: '请选择要牌或跳过' }
       if (this.currentTurn === this.startingSeat && bid.type === 'pass') {
         return { ok: false, reason: '起始人必须参与要牌' }
       }
       if (bid.type === 'request') {
         // 校验要牌合法性
-        const check = canRequestCard(bid.card, this.hands[seat], this.requestBids, (bid as any).giveCard)
+        if (!bid.card || !bid.giveCard || !this.hasCards(seat, [bid.giveCard])) {
+          return { ok: false, reason: '请选择目标牌和要换出的手牌' }
+        }
+        const check = canRequestCard(bid.card, this.hands[seat], this.requestBids, bid.giveCard)
         if (!check.ok) return check
 
         // 找到持有者并交换
-        const holderSeat = this.swapCard(bid.card, seat, (bid as any).giveCard)
-        if (holderSeat >= 0) {
-          // 通知双方手牌变更（公开：谁要了谁的什么牌；私密：各自新手牌）
-          this.eventBus.emitCardSwapped(
-            this.roomCode, seat, holderSeat, bid.card,
-            [...this.hands[seat]], [...this.hands[holderSeat]]
-          )
-        }
+        const holderSeat = this.swapCard(bid.card, seat, bid.giveCard)
+        if (holderSeat < 0) return { ok: false, reason: '目标牌不存在' }
+        this.moves.push({seat, action: '要牌', cards: [bid.card], from: holderSeat})
+
+        // 通知双方手牌变更（公开：谁要了谁的什么牌；私密：各自新手牌）
+        this.eventBus.emitCardSwapped(
+          this.roomCode, seat, holderSeat, bid.card,
+          [...this.hands[seat]], [...this.hands[holderSeat]]
+        )
 
         this.requestBids.push(bid)
       } else if (bid.type === 'pass') {
+        this.moves.push({seat, action: '不要'})
         this.requestBids.push(bid)
       }
 
@@ -172,6 +190,8 @@ export class Game {
             payouts: dolePayouts,
             bidType: 'dole',
           })
+          this.phase = 'settlement'
+          this.bankerSeat = result.bankerSeat
           this.eventBus.emitDole(this.roomCode, result.bankerSeat, dolePayouts, 1)
           // 低保后自动重开新局，起始人不变
           this.nextStartingSeat = this.startingSeat
@@ -204,11 +224,9 @@ export class Game {
     if (this.phase !== 'playing') return { ok: false, reason: '当前不是出牌阶段' }
     if (seat !== this.currentTurn) return { ok: false, reason: '还没轮到你' }
 
+    if (!Array.isArray(cards) || !this.hasCards(seat, cards)) return { ok: false, reason: '请勿重复使用或提交不存在的牌' }
     const combo = identifyCombo(cards)
     if (!combo) return { ok: false, reason: '非法牌型' }
-
-    // 检查手牌中是否真的有这些牌
-    if (!this.hasCards(seat, cards)) return { ok: false, reason: '手牌中没有这些牌' }
 
     if (!canBeat(combo, this.lastPlay)) {
       return { ok: false, reason: '管不上，需要更大的牌型' }
@@ -219,6 +237,7 @@ export class Game {
 
     this.lastPlay = combo
     this.lastPlaySeat = seat
+    this.moves.push({seat, action: '出牌', cards: combo.cards})
     this.passSet.clear()
     this.eventBus.emitPlayResult(this.roomCode, seat, combo, false)
 
@@ -246,6 +265,7 @@ export class Game {
     if (this.lastPlay === null) return { ok: false, reason: '新回合必须出牌' }
 
     this.passSet.add(seat)
+    this.moves.push({seat, action: '不出'})
     this.eventBus.emitPlayResult(this.roomCode, seat, null, true)
 
     // 除最后出牌者外所有人都过了？
@@ -279,7 +299,9 @@ export class Game {
   getMultiplier(): number { return this.multiplier }
   getStartingSeat(): number { return this.startingSeat }
   getPlayerCount(): number { return this.playerCount }
-  getRoundHistory(): any[] { return this.roundHistory }
+  getRoundHistory(): RoundResult[] { return this.roundHistory }
+  getMoves() { return this.moves }
+  getReadySeats() { return [...this.readyPlayers] }
   getLastPlay(): Combo | null { return this.lastPlay }
   getLastPlaySeat(): number | null { return this.lastPlaySeat }
   isFirstGame(): boolean { return this.firstGame }
@@ -326,35 +348,31 @@ export class Game {
     this.start()
   }
 
+  dispose(): void {
+    clearTimeout(this.nextTimer)
+  }
+
   private scheduleNextRound(): void {
-    setTimeout(() => {
+    this.nextTimer = setTimeout(() => {
       this.eventBus.emitNextRound(this.roomCode)
       this.start()
     }, 2500)
   }
 
   /** 交换牌：要牌者获得想要的牌，持有者获得回牌。返回持有者座位号，-1 表示未找到 */
-  private swapCard(wanted: Card, requesterSeat: number, giveCard?: Card): number {
+  private swapCard(wanted: Card, requesterSeat: number, giveCard: Card): number {
     for (let s = 0; s < this.hands.length; s++) {
       if (s === requesterSeat) continue
       const idx = this.hands[s].findIndex(
         c => c.suit === wanted.suit && c.rank === wanted.rank
       )
       if (idx >= 0) {
-        let giveBack: Card
-        if (giveCard) {
-          const giveIdx = this.hands[requesterSeat].findIndex(
-            c => c.suit === giveCard.suit && c.rank === giveCard.rank
-          )
-          if (giveIdx >= 0) {
-            giveBack = this.hands[requesterSeat].splice(giveIdx, 1)[0]
-          } else {
-            giveBack = this.hands[requesterSeat].shift()!
-          }
-        } else {
-          giveBack = this.hands[requesterSeat].shift()!
-        }
-        this.hands[requesterSeat].push(this.hands[s][idx])
+        const giveIdx = this.hands[requesterSeat].findIndex(
+          c => c.suit === giveCard.suit && c.rank === giveCard.rank
+        )
+        if (giveIdx < 0) return -1
+        const giveBack = this.hands[requesterSeat][giveIdx]
+        this.hands[requesterSeat][giveIdx] = this.hands[s][idx]
         this.hands[s][idx] = giveBack
         this.hands[s].sort((a, b) => b.rank - a.rank)
         this.hands[requesterSeat].sort((a, b) => b.rank - a.rank)
@@ -366,9 +384,13 @@ export class Game {
 
   private hasCards(seat: number, cards: Card[]): boolean {
     const hand = this.hands[seat]
+    if (!hand || cards.length > hand.length) return false
+    const used = new Set<number>()
     for (const c of cards) {
+      if (!c) return false
       const idx = hand.findIndex(h => h.suit === c.suit && h.rank === c.rank)
-      if (idx < 0) return false
+      if (idx < 0 || used.has(idx)) return false
+      used.add(idx)
     }
     return true
   }
